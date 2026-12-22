@@ -855,6 +855,10 @@
       ['base-45n', 'Hair Toiletries', 'Flat Iron', 'Maybe', ''],
       ['base-45o', 'Hair Toiletries', 'Heat Protectant', 'Maybe', ''],
       ['base-45p', 'Hair Toiletries', 'Backup Wig', 'Maybe', ''],
+      ['base-45q', 'Hair Toiletries', 'Wax Stick', 'Not Yet', ''],
+      ['base-69', 'Hair Toiletries', 'Large Ponytail Holders', "Don't Need", ''],
+      ['base-70', 'Hair Toiletries', 'Regular Ponytail Holders', 'Yes', ''],
+      ['base-77', 'Hair Toiletries', 'Headbands', 'Not Yet', ''],
 
       // Medicine & Supplements
       ['base-46', 'Medicine & Supplements', 'Allergy Nasal Spray', "Don't Need", ''],
@@ -889,15 +893,14 @@
       ['base-66', 'Accessories', 'Jewelry', 'Not Yet', ''],
       ['base-67', 'Accessories', 'Gum', 'Yes', ''],
       ['base-68', 'Accessories', 'Plastic Bags', 'Yes', ''],
-      ['base-69', 'Accessories', 'Large Ponytail Holders', "Don't Need", ''],
-      ['base-70', 'Accessories', 'Regular Ponytail Holders', 'Yes', ''],
       ['base-71', 'Accessories', 'Water Bottle', 'Packing Day Of', ''],
       ['base-72', 'Accessories', 'Blue Light Glasses', "Don't Need", ''],
       ['base-73', 'Accessories', 'Regular Glasses', 'Yes', ''],
       ['base-74', 'Accessories', 'Tote Bag', 'Maybe', ''],
       ['base-76', 'Accessories', 'Badge', 'Yes', ''],
-      ['base-77', 'Accessories', 'Headbands', 'Not Yet', ''],
       ['base-78', 'Accessories', 'Baseball Cap', 'Not Yet', ''],
+      ['base-78b', 'Accessories', 'Purse', 'Not Yet', ''],
+      ['base-78c', 'Accessories', 'Belt Bag', 'Not Yet', ''],
 
       // Electronic
       ['base-79', 'Electronic', 'Phone Charger', 'Yes', ''],
@@ -971,6 +974,7 @@
 
       return {
         version: 4,
+        migrations: { hairAccessoriesToHairToiletries: true, addWaxStickToBaseList: true, addPurseToBaseList: true, addBeltBagToBaseList: true },
         dismissedMirrorNote: false,
         baseCategories: ['Toiletries', 'Hair Toiletries', 'Medicine & Supplements', 'Clothing', 'Accessories', 'Electronic'],
         tripCategories: ['Toiletries', 'Shoes', 'Accessories', 'Other'],
@@ -1066,13 +1070,102 @@
 
     function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
+    function applyStoreMigrations(s) {
+      if (!s || !Array.isArray(s.baseTemplate)) return s;
+      s.migrations = s.migrations || {};
+      let changed = false;
+
+      if (!s.migrations.hairAccessoriesToHairToiletries) {
+        const idsToMove = new Set(['base-69', 'base-70', 'base-77']);
+        const namesToMove = new Set([
+          'large ponytail holders',
+          'regular ponytail holders',
+          'large pony tail holders',
+          'regular pony tail holders',
+          'headbands'
+        ]);
+        s.baseTemplate.forEach(item => {
+          if (
+            item.category === 'Accessories' &&
+            (idsToMove.has(item.id) || namesToMove.has(String(item.name || '').trim().toLowerCase()))
+          ) {
+            item.category = 'Hair Toiletries';
+            changed = true;
+          }
+        });
+        s.migrations.hairAccessoriesToHairToiletries = true;
+      }
+
+      if (!s.migrations.addWaxStickToBaseList) {
+        const hasWaxStick = s.baseTemplate.some(
+          item => item.id === 'base-45q' || String(item.name || '').trim().toLowerCase() === 'wax stick'
+        );
+        if (!hasWaxStick) {
+          const newItem = { id: 'base-45q', category: 'Hair Toiletries', name: 'Wax Stick', charger: '' };
+          let insertIdx = s.baseTemplate.length;
+          for (let i = s.baseTemplate.length - 1; i >= 0; i--) {
+            if (s.baseTemplate[i].category === 'Hair Toiletries') {
+              insertIdx = i + 1;
+              break;
+            }
+          }
+          s.baseTemplate.splice(insertIdx, 0, newItem);
+          changed = true;
+        }
+        s.migrations.addWaxStickToBaseList = true;
+      }
+
+      if (!s.migrations.addPurseToBaseList) {
+        const hasPurse = s.baseTemplate.some(
+          item => item.id === 'base-78b' || String(item.name || '').trim().toLowerCase() === 'purse'
+        );
+        if (!hasPurse) {
+          const newItem = { id: 'base-78b', category: 'Accessories', name: 'Purse', charger: '' };
+          let insertIdx = s.baseTemplate.length;
+          for (let i = s.baseTemplate.length - 1; i >= 0; i--) {
+            if (s.baseTemplate[i].category === 'Accessories') {
+              insertIdx = i + 1;
+              break;
+            }
+          }
+          s.baseTemplate.splice(insertIdx, 0, newItem);
+          changed = true;
+        }
+        s.migrations.addPurseToBaseList = true;
+      }
+
+      if (!s.migrations.addBeltBagToBaseList) {
+        const hasBeltBag = s.baseTemplate.some(
+          item => item.id === 'base-78c' || String(item.name || '').trim().toLowerCase() === 'belt bag'
+        );
+        if (!hasBeltBag) {
+          const newItem = { id: 'base-78c', category: 'Accessories', name: 'Belt Bag', charger: '' };
+          let insertIdx = s.baseTemplate.length;
+          for (let i = s.baseTemplate.length - 1; i >= 0; i--) {
+            if (s.baseTemplate[i].category === 'Accessories') {
+              insertIdx = i + 1;
+              break;
+            }
+          }
+          s.baseTemplate.splice(insertIdx, 0, newItem);
+          changed = true;
+        }
+        s.migrations.addBeltBagToBaseList = true;
+      }
+
+      if (changed) {
+        try { localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(s)); } catch (e) {}
+      }
+      return s;
+    }
+
     function loadStore() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_V4);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.trips) && Array.isArray(parsed.baseTemplate)) {
-            return parsed;
+            return applyStoreMigrations(parsed);
           }
         }
       } catch (e) {}
@@ -3120,7 +3213,7 @@
             showToast('Invalid backup file format'); return;
           }
           const prev = clone(store);
-          store = parsed;
+          store = applyStoreMigrations(parsed);
           if (!store.trips.length) ui.view = 'home';
           saveStore(); closeModal(); render();
           showToast(`Imported ${store.trips.length} trip${store.trips.length === 1 ? '' : 's'}`, () => { store = prev; saveStore(); render(); });
