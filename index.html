@@ -900,6 +900,7 @@
       ['base-76', 'Accessories', 'Badge', 'Yes', ''],
       ['base-78', 'Accessories', 'Baseball Cap', 'Not Yet', ''],
       ['base-78b', 'Accessories', 'Purse', 'Not Yet', ''],
+      ['base-78c', 'Accessories', 'Belt Bag', 'Not Yet', ''],
 
       // Electronic
       ['base-79', 'Electronic', 'Phone Charger', 'Yes', ''],
@@ -973,7 +974,7 @@
 
       return {
         version: 4,
-        migrations: { hairAccessoriesToHairToiletries: true, addWaxStickToBaseList: true, addPurseToBaseList: true },
+        migrations: { hairAccessoriesToHairToiletries: true, addWaxStickToBaseList: true, addPurseToBaseList: true, addBeltBagToBaseList: true },
         dismissedMirrorNote: false,
         baseCategories: ['Toiletries', 'Hair Toiletries', 'Medicine & Supplements', 'Clothing', 'Accessories', 'Electronic'],
         tripCategories: ['Toiletries', 'Shoes', 'Accessories', 'Other'],
@@ -1131,6 +1132,25 @@
           changed = true;
         }
         s.migrations.addPurseToBaseList = true;
+      }
+
+      if (!s.migrations.addBeltBagToBaseList) {
+        const hasBeltBag = s.baseTemplate.some(
+          item => item.id === 'base-78c' || String(item.name || '').trim().toLowerCase() === 'belt bag'
+        );
+        if (!hasBeltBag) {
+          const newItem = { id: 'base-78c', category: 'Accessories', name: 'Belt Bag', charger: '' };
+          let insertIdx = s.baseTemplate.length;
+          for (let i = s.baseTemplate.length - 1; i >= 0; i--) {
+            if (s.baseTemplate[i].category === 'Accessories') {
+              insertIdx = i + 1;
+              break;
+            }
+          }
+          s.baseTemplate.splice(insertIdx, 0, newItem);
+          changed = true;
+        }
+        s.migrations.addBeltBagToBaseList = true;
       }
 
       if (changed) {
