@@ -855,6 +855,7 @@
       ['base-45n', 'Hair Toiletries', 'Flat Iron', 'Maybe', ''],
       ['base-45o', 'Hair Toiletries', 'Heat Protectant', 'Maybe', ''],
       ['base-45p', 'Hair Toiletries', 'Backup Wig', 'Maybe', ''],
+      ['base-45q', 'Hair Toiletries', 'Wax Stick', 'Not Yet', ''],
       ['base-69', 'Hair Toiletries', 'Large Ponytail Holders', "Don't Need", ''],
       ['base-70', 'Hair Toiletries', 'Regular Ponytail Holders', 'Yes', ''],
       ['base-77', 'Hair Toiletries', 'Headbands', 'Not Yet', ''],
@@ -971,7 +972,7 @@
 
       return {
         version: 4,
-        migrations: { hairAccessoriesToHairToiletries: true },
+        migrations: { hairAccessoriesToHairToiletries: true, addWaxStickToBaseList: true },
         dismissedMirrorNote: false,
         baseCategories: ['Toiletries', 'Hair Toiletries', 'Medicine & Supplements', 'Clothing', 'Accessories', 'Electronic'],
         tripCategories: ['Toiletries', 'Shoes', 'Accessories', 'Other'],
@@ -1070,6 +1071,8 @@
     function applyStoreMigrations(s) {
       if (!s || !Array.isArray(s.baseTemplate)) return s;
       s.migrations = s.migrations || {};
+      let changed = false;
+
       if (!s.migrations.hairAccessoriesToHairToiletries) {
         const idsToMove = new Set(['base-69', 'base-70', 'base-77']);
         const namesToMove = new Set([
@@ -1079,7 +1082,6 @@
           'regular pony tail holders',
           'headbands'
         ]);
-        let changed = false;
         s.baseTemplate.forEach(item => {
           if (
             item.category === 'Accessories' &&
@@ -1090,9 +1092,29 @@
           }
         });
         s.migrations.hairAccessoriesToHairToiletries = true;
-        if (changed) {
-          try { localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(s)); } catch (e) {}
+      }
+
+      if (!s.migrations.addWaxStickToBaseList) {
+        const hasWaxStick = s.baseTemplate.some(
+          item => item.id === 'base-45q' || String(item.name || '').trim().toLowerCase() === 'wax stick'
+        );
+        if (!hasWaxStick) {
+          const newItem = { id: 'base-45q', category: 'Hair Toiletries', name: 'Wax Stick', charger: '' };
+          let insertIdx = s.baseTemplate.length;
+          for (let i = s.baseTemplate.length - 1; i >= 0; i--) {
+            if (s.baseTemplate[i].category === 'Hair Toiletries') {
+              insertIdx = i + 1;
+              break;
+            }
+          }
+          s.baseTemplate.splice(insertIdx, 0, newItem);
+          changed = true;
         }
+        s.migrations.addWaxStickToBaseList = true;
+      }
+
+      if (changed) {
+        try { localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(s)); } catch (e) {}
       }
       return s;
     }
