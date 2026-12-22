@@ -899,6 +899,7 @@
       ['base-74', 'Accessories', 'Tote Bag', 'Maybe', ''],
       ['base-76', 'Accessories', 'Badge', 'Yes', ''],
       ['base-78', 'Accessories', 'Baseball Cap', 'Not Yet', ''],
+      ['base-78b', 'Accessories', 'Purse', 'Not Yet', ''],
 
       // Electronic
       ['base-79', 'Electronic', 'Phone Charger', 'Yes', ''],
@@ -972,7 +973,7 @@
 
       return {
         version: 4,
-        migrations: { hairAccessoriesToHairToiletries: true, addWaxStickToBaseList: true },
+        migrations: { hairAccessoriesToHairToiletries: true, addWaxStickToBaseList: true, addPurseToBaseList: true },
         dismissedMirrorNote: false,
         baseCategories: ['Toiletries', 'Hair Toiletries', 'Medicine & Supplements', 'Clothing', 'Accessories', 'Electronic'],
         tripCategories: ['Toiletries', 'Shoes', 'Accessories', 'Other'],
@@ -1111,6 +1112,25 @@
           changed = true;
         }
         s.migrations.addWaxStickToBaseList = true;
+      }
+
+      if (!s.migrations.addPurseToBaseList) {
+        const hasPurse = s.baseTemplate.some(
+          item => item.id === 'base-78b' || String(item.name || '').trim().toLowerCase() === 'purse'
+        );
+        if (!hasPurse) {
+          const newItem = { id: 'base-78b', category: 'Accessories', name: 'Purse', charger: '' };
+          let insertIdx = s.baseTemplate.length;
+          for (let i = s.baseTemplate.length - 1; i >= 0; i--) {
+            if (s.baseTemplate[i].category === 'Accessories') {
+              insertIdx = i + 1;
+              break;
+            }
+          }
+          s.baseTemplate.splice(insertIdx, 0, newItem);
+          changed = true;
+        }
+        s.migrations.addPurseToBaseList = true;
       }
 
       if (changed) {
